@@ -1,0 +1,62 @@
+.dashboard {
+    flex-grow: 1;
+    padding: 12px;
+    background-color: #20232b;
+}
+
+.header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.title {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: #ffffff;
+}
+
+.status {
+    color: #70d6a5;
+    font-size: 12px;
+}
+
+.metrics-row {
+    flex-direction: row;
+    margin-bottom: 20px;
+}
+
+.metric-card {
+    flex-grow: 1;
+    background-color: #303541;
+    padding: 14px;
+    margin-right: 8px;
+    border-radius: 6px;
+}
+
+.metric-card Label {
+    color: #b9c1d0;
+}
+
+.metric-value {
+    font-size: 25px;
+    -unity-font-style: bold;
+    color: #ffffff;
+    margin-top: 8px;
+}
+
+.section-title {
+    font-size: 15px;
+    -unity-font-style: bold;
+    color: #ffffff;
+    margin-top: 10px;
+    margin-bottom: 8px;
+}
+
+.event-list {
+    flex-grow: 1;
+    min-height: 120px;
+    background-color: #292e38;
+    margin-bottom: 12px;
+}

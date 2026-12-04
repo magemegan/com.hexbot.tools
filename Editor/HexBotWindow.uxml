@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/HexBot/Editor/HexBotWindow.uss?fileID=7433441132597879392&amp;guid=c1b41d0717d863340bd8304b873ec82f&amp;type=3#HexBotWindow" />
+    <ui:VisualElement name="root" class="dashboard">
+        <ui:VisualElement class="header">
+            <ui:Label text="HexBot Tools" class="title" />
+            <ui:Label name="connection-status" text="Waiting for NetworkManager..." class="status" />
+        </ui:VisualElement>
+        <ui:VisualElement class="metrics-row">
+            <ui:VisualElement class="metric-card">
+                <ui:Label text="Connected Clients" />
+            </ui:VisualElement>
+            <ui:Label name="client-count" text="0" class="metric-value" />
+            <ui:VisualElement class="metric-card">
+                <ui:Label text="Average RTT" />
+                <ui:Label name="average-rtt" text="-- ms" class="metric-value" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label text="Network Events" class="section-title" />
+        <ui:ListView name="event-list" virtualization-method="DynamicHeight" class="event-list" />
+        <ui:Label text="Diagnostics" class="section-title" />
+        <ui:ListView name="diagnostic-list" virtualization-method="DynamicHeight" class="event-list" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -1,0 +1,13 @@
+{
+  "name": "HexBot.Editor",
+  "rootNamespace": "HexBot.Editor",
+  "references": [
+    "HexBot.Runtime",
+    "Unity.Netcode.Runtime",
+    "UnityEditor.UIBuilderModule"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}

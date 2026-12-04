@@ -1,0 +1,13 @@
+{
+      "name": "com.hexbot.tools",
+      "version": "1.0.0",
+      "displayName": "HexBot Tools",
+      "description": "A multiplayer networking diagnostics and learning toolkit for Unity developers.",
+      "unity": "6000.0",
+      "author": {
+        "name": "HexBot Tools Team"
+      },
+      "dependencies": {
+        "com.unity.netcode.gameobjects": "2.7.0"
+  }
+}
