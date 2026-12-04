@@ -1,11 +1,14 @@
-using System.Collections.Generic;
 
+using System.Collections.Generic;
+using System.Linq;
 namespace HexBot.Metrics
 {
     public class NetworkMetrics
     {
         private readonly Dictionary<ulong, float> clientRtt =
             new Dictionary<ulong, float>();
+
+        public IReadOnlyDictionary<ulong, float> ClientRtt => clientRtt;
 
         public void UpdateRtt(ulong clientId, float rtt)
         {
@@ -14,18 +17,27 @@ namespace HexBot.Metrics
 
         public float GetRtt(ulong clientId)
         {
-            if (clientRtt.TryGetValue(clientId, out float rtt))
-                return rtt;
-
-            return -1f;
+            return clientRtt.TryGetValue(clientId, out float rtt)
+                ? rtt
+                : 0f;
         }
 
-        public IReadOnlyDictionary<ulong, float> ClientRtt =>
-            clientRtt;
+        public float GetAverageRtt()
+        {
+            if (clientRtt.Count == 0)
+                return 0f;
+
+            return clientRtt.Values.Average();
+        }
 
         public void RemoveClient(ulong clientId)
         {
             clientRtt.Remove(clientId);
+        }
+
+        public void Clear()
+        {
+            clientRtt.Clear();
         }
     }
 }

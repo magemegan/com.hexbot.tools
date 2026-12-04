@@ -1,5 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/HexBot/Editor/HexBotWindow.uss?fileID=7433441132597879392&amp;guid=c1b41d0717d863340bd8304b873ec82f&amp;type=3#HexBotWindow" />
+    <Style src="project://database/Packages/com.hexbot.tools/Editor/HexBotWindow.uss?fileID=7433441132597879392&amp;guid=7e67619d6b64a574585b4ad076ae599e&amp;type=3#HexBotWindow" />
     <ui:VisualElement name="root" class="dashboard">
         <ui:VisualElement class="header">
             <ui:Label text="HexBot Tools" class="title" />
@@ -8,8 +8,8 @@
         <ui:VisualElement class="metrics-row">
             <ui:VisualElement class="metric-card">
                 <ui:Label text="Connected Clients" />
+                <ui:Label name="client-count" text="0" class="metric-value" />
             </ui:VisualElement>
-            <ui:Label name="client-count" text="0" class="metric-value" />
             <ui:VisualElement class="metric-card">
                 <ui:Label text="Average RTT" />
                 <ui:Label name="average-rtt" text="-- ms" class="metric-value" />

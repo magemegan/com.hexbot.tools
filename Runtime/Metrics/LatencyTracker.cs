@@ -1,60 +1,83 @@
-using HexBot;
-using Unity.Netcode;
+
 using UnityEngine;
+using Unity.Netcode;
+
+//[RequireComponent(typeof(NetworkObject), typeof(NetworkManager))]
 
 namespace HexBot.Metrics
-{
+{ 
     public class LatencyTracker : MonoBehaviour
     {
-        private NetworkManager networkManager;
         private HexBotManager hexBotManager;
+        private NetworkManager networkManager;
 
         private float updateInterval = 1f;
         private float timer;
-
-        private void Update()
-        {
-            if (networkManager == null ||
-                !networkManager.IsListening)
-                return;
-
-            timer += Time.deltaTime;
-
-            if (timer < updateInterval)
-                return;
-
-            timer = 0f;
-
-            foreach (ulong clientId in networkManager.ConnectedClientsIds)
-            {
-                UpdateClientRtt(clientId);
-
-                float rtt = hexBotManager.Metrics.GetRtt(clientId);
-
-                hexBotManager.Diagnostics.CheckRtt(clientId, rtt);
-            }
-        }
 
         public void Initialize(HexBotManager manager)
         {
             hexBotManager = manager;
             networkManager = NetworkManager.Singleton;
+
+            if (networkManager == null)
+            {
+                Debug.LogError("LatencyTracker: NetworkManager not found.");
+                return;
+            }
         }
 
-        public void UpdateClientRtt(ulong clientId)
+        private void Update()
         {
             if (networkManager == null ||
-                networkManager.NetworkConfig.NetworkTransport == null)
+                !networkManager.IsListening ||
+                hexBotManager == null)
+            {
+                return;
+            }
+
+            timer += Time.deltaTime;
+
+            if (timer >= updateInterval)
+            {
+                timer = 0f;
+                UpdateAllClientRtt();
+            }
+        }
+
+        private void UpdateAllClientRtt()
+        {
+            var transport = networkManager.NetworkConfig.NetworkTransport;
+
+            if (transport == null)
                 return;
 
-            ulong rtt =
-                networkManager.NetworkConfig.NetworkTransport
-                    .GetCurrentRtt(clientId);
+            foreach (ulong clientId in networkManager.ConnectedClientsIds)
+            {
+                try
+                {
+                    ulong rtt = transport.GetCurrentRtt(clientId);
 
-            hexBotManager.Metrics.UpdateRtt(
-                clientId,
-                rtt
-            );
+                    if (rtt > 0)
+                    {
+                        hexBotManager.Metrics.UpdateRtt(
+                            clientId,
+                            rtt
+                        );
+
+                        hexBotManager.Diagnostics.CheckRtt(
+                            clientId,
+                            rtt
+                        );
+                    }
+                }
+                catch (System.Exception exception)
+                {
+                    Debug.LogWarning(
+                        $"Could not retrieve RTT for client {clientId}: " +
+                        exception.Message
+                    );
+                }
+            }
         }
     }
 }

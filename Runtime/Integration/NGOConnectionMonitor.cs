@@ -47,6 +47,8 @@ namespace HexBot.Integration
 
         private void HandleClientConnected(ulong clientId)
         {
+            Debug.Log($"HexBot detected client connection: {clientId}");
+
             hexBotManager.EventRecorder.RecordEvent(
                 NetworkEventType.ClientConnected,
                 clientId,
@@ -56,6 +58,8 @@ namespace HexBot.Integration
 
         private void HandleClientDisconnected(ulong clientId)
         {
+            Debug.Log($"HexBot detected client connection: {clientId}");
+
             hexBotManager.Metrics.RemoveClient(clientId);
 
             hexBotManager.EventRecorder.RecordEvent(
@@ -78,5 +82,28 @@ namespace HexBot.Integration
 
             isInitialized = false;
         }
+
+
+        private void OnClientConnected(ulong clientId)
+        {
+            hexBotManager.EventRecorder.RecordEvent(
+                NetworkEventType.ClientConnected,
+                clientId,
+                $"Client {clientId} connected."
+            );
+        }
+
+        private void OnClientDisconnected(ulong clientId)
+        {
+            hexBotManager.EventRecorder.RecordEvent(
+                NetworkEventType.ClientDisconnected,
+                clientId,
+                $"Client {clientId} disconnected."
+            );
+
+            hexBotManager.Metrics.RemoveClient(clientId);
+            hexBotManager.Diagnostics.RemoveClientDiagnostics(clientId);
+        }
+
     }
 }

@@ -32,24 +32,26 @@ namespace HexBot
             EventRecorder = new NetworkEventRecorder();
             Metrics = new NetworkMetrics();
             Diagnostics = new DiagnosticEngine();
-
             connectionMonitor = GetComponent<NGOConnectionMonitor>();
+
             latencyTracker = GetComponent<LatencyTracker>();
 
-            connectionMonitor.Initialize(this);
-            latencyTracker.Initialize(this);
 
             Diagnostics.OnDiagnosticDetected += HandleDiagnostic;
         }
 
-        private void HandleDiagnostic(
-            DiagnosticRule rule,
-            ulong clientId)
+        private void Start()
+        {
+            latencyTracker.Initialize(this);
+            connectionMonitor.Initialize(this);
+        }
+
+        private void HandleDiagnostic(DiagnosticEntry entry)
         {
             EventRecorder.RecordEvent(
                 NetworkEventType.HighLatency,
-                clientId,
-                rule.RuleName + ": " + rule.Description
+                entry.ClientId,
+                entry.Message
             );
         }
 
