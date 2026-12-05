@@ -1,43 +1,83 @@
-
 using System.Collections.Generic;
-using System.Linq;
-namespace HexBot.Metrics
+
+namespace HexBot
 {
     public class NetworkMetrics
     {
-        private readonly Dictionary<ulong, float> clientRtt =
-            new Dictionary<ulong, float>();
+        private const int MaxSamples = 60;
 
-        public IReadOnlyDictionary<ulong, float> ClientRtt => clientRtt;
+        private readonly Dictionary<ulong, List<LatencySample>>
+            clientSamples = new Dictionary<ulong, List<LatencySample>>();
 
-        public void UpdateRtt(ulong clientId, float rtt)
+        private readonly Dictionary<ulong, LatencyStatistics>
+            clientStatistics = new Dictionary<ulong, LatencyStatistics>();
+
+        public void RecordRtt(ulong clientId, float rtt)
         {
-            clientRtt[clientId] = rtt;
+            if (rtt <= 0)
+                return;
+
+            if (!clientSamples.ContainsKey(clientId))
+            {
+                clientSamples[clientId] = new List<LatencySample>();
+                clientStatistics[clientId] = new LatencyStatistics();
+            }
+
+            List<LatencySample> samples = clientSamples[clientId];
+
+            samples.Add(new LatencySample(rtt));
+
+            if (samples.Count > MaxSamples)
+            {
+                samples.RemoveAt(0);
+            }
+
+            clientStatistics[clientId].Calculate(samples);
         }
 
-        public float GetRtt(ulong clientId)
+        public LatencyStatistics GetStatistics(ulong clientId)
         {
-            return clientRtt.TryGetValue(clientId, out float rtt)
-                ? rtt
-                : 0f;
-        }
+            if (clientStatistics.TryGetValue(
+                clientId, out LatencyStatistics statistics))
+            {
+                return statistics;
+            }
 
-        public float GetAverageRtt()
-        {
-            if (clientRtt.Count == 0)
-                return 0f;
-
-            return clientRtt.Values.Average();
+            return null;
         }
 
         public void RemoveClient(ulong clientId)
         {
-            clientRtt.Remove(clientId);
+            clientSamples.Remove(clientId);
+            clientStatistics.Remove(clientId);
         }
 
         public void Clear()
         {
-            clientRtt.Clear();
+            clientSamples.Clear();
+            clientStatistics.Clear();
+        }
+
+        public float GetAverageRtt()
+        {
+            if (clientSamples.Count == 0)
+                return 0f;
+
+            float total = 0f;
+            int count = 0;
+
+            foreach (var client in clientSamples)
+            {
+                LatencyStatistics statistics = GetStatistics(client.Key);
+
+                if (statistics != null)
+                {
+                    total += statistics.AverageRtt;
+                    count++;
+                }
+            }
+
+            return count > 0 ? total / count : 0f;
         }
     }
 }

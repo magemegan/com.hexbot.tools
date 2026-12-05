@@ -1,59 +1,115 @@
-
 using System;
 using System.Collections.Generic;
 
-public class DiagnosticEngine
+namespace HexBot
 {
-    private readonly Dictionary<string, DiagnosticEntry> activeDiagnostics =
-        new Dictionary<string, DiagnosticEntry>();
-
-    public event Action<DiagnosticEntry> OnDiagnosticDetected;
-    public event Action<DiagnosticEntry> OnDiagnosticResolved;
-
-    public IReadOnlyCollection<DiagnosticEntry> ActiveDiagnostics =>
-        activeDiagnostics.Values;
-
-    public float HighLatencyThreshold { get; set; } = 150f;
-
-    public void CheckRtt(ulong clientId, float rtt)
+    public class DiagnosticEngine
     {
-        string key = $"HighLatency_{clientId}";
+        private readonly List<DiagnosticRule> rules =
+            new List<DiagnosticRule>();
 
-        if (rtt > HighLatencyThreshold)
+        private readonly Dictionary<string, DiagnosticEntry>
+            activeDiagnostics =
+                new Dictionary<string, DiagnosticEntry>();
+
+        private readonly List<DiagnosticEntry> diagnosticHistory =
+            new List<DiagnosticEntry>();
+
+        public event Action<DiagnosticEntry> OnDiagnosticDetected;
+        public event Action<DiagnosticEntry> OnDiagnosticResolved;
+
+        public IReadOnlyCollection<DiagnosticEntry> ActiveDiagnostics =>
+            activeDiagnostics.Values;
+
+        public IReadOnlyList<DiagnosticEntry> DiagnosticHistory =>
+            diagnosticHistory;
+
+        public DiagnosticEngine()
         {
-            if (!activeDiagnostics.ContainsKey(key))
-            {
-                var diagnostic = new DiagnosticEntry(
-                    "High Latency",
-                    $"Client {clientId} has an RTT of {rtt:F0} ms. " +
-                    $"Threshold: {HighLatencyThreshold:F0} ms.",
-                    "Warning",
-                    clientId
-                );
+            RegisterRule(new HighLatencyRule(150f));
+            RegisterRule(new HighJitterRule(35f));
+            RegisterRule(new LatencySpikeRule(100f, 1.5f));
+        }
 
-                activeDiagnostics[key] = diagnostic;
-                OnDiagnosticDetected?.Invoke(diagnostic);
+        public void RegisterRule(DiagnosticRule rule)
+        {
+            if (rule == null)
+                return;
+
+            rules.Add(rule);
+        }
+
+        public void Evaluate(
+            ulong clientId,
+            LatencyStatistics statistics)
+        {
+            if (statistics == null || statistics.SampleCount < 2)
+                return;
+
+            foreach (DiagnosticRule rule in rules)
+            {
+                string key = $"{rule.RuleId}_{clientId}";
+
+                bool problemDetected = rule.Evaluate(statistics);
+
+                if (problemDetected)
+                {
+                    if (!activeDiagnostics.ContainsKey(key))
+                    {
+                        DiagnosticEntry entry = new DiagnosticEntry(
+                            rule.RuleId,
+                            rule.Title,
+                            rule.GetMessage(statistics),
+                            rule.Severity,
+                            rule.GetRecommendation(statistics),
+                            clientId
+                        );
+
+                        activeDiagnostics.Add(key, entry);
+                        diagnosticHistory.Add(entry);
+
+                        OnDiagnosticDetected?.Invoke(entry);
+                    }
+                }
+                else
+                {
+                    ResolveDiagnostic(key);
+                }
             }
         }
-        else
-        {
-            ResolveDiagnostic(key);
-        }
-    }
 
-    public void ResolveDiagnostic(string key)
-    {
-        if (activeDiagnostics.TryGetValue(
-            key, out DiagnosticEntry diagnostic))
+        private void ResolveDiagnostic(string key)
         {
-            activeDiagnostics.Remove(key);
-            OnDiagnosticResolved?.Invoke(diagnostic);
-        }
-    }
+            if (activeDiagnostics.TryGetValue(
+                key, out DiagnosticEntry entry))
+            {
+                entry.Resolve();
 
-    public void RemoveClientDiagnostics(ulong clientId)
-    {
-        string key = $"HighLatency_{clientId}";
-        ResolveDiagnostic(key);
+                activeDiagnostics.Remove(key);
+
+                OnDiagnosticResolved?.Invoke(entry);
+            }
+        }
+
+        public void RemoveClientDiagnostics(ulong clientId)
+        {
+            List<string> keysToResolve = new List<string>();
+
+            foreach (var item in activeDiagnostics)
+            {
+                if (item.Value.ClientId == clientId)
+                    keysToResolve.Add(item.Key);
+            }
+
+            foreach (string key in keysToResolve)
+            {
+                ResolveDiagnostic(key);
+            }
+        }
+
+        public void ClearHistory()
+        {
+            diagnosticHistory.Clear();
+        }
     }
 }

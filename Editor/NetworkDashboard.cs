@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Unity.Netcode;
-using HexBot.Metrics;
+using HexBot;
 using HexBot.Core;
 using HexBotNetworkEvent = HexBot.Core.NetworkEvent;
 
@@ -21,6 +21,8 @@ namespace HexBot.Editor
         private List<string> eventMessages = new List<string>();
         private List<string> diagnosticMessages = new List<string>();
 
+        private NetworkGraphEditor networkGraph;
+
         public NetworkDashboard(VisualElement root)
         {
             connectionStatus =
@@ -37,6 +39,19 @@ namespace HexBot.Editor
 
             diagnosticList =
                 root.Q<ListView>("diagnostic-list");
+
+            VisualElement topologyContainer =
+            root.Q<VisualElement>("topology-container");
+
+            if (topologyContainer != null)
+            {
+                networkGraph = new NetworkGraphEditor();
+                topologyContainer.Add(networkGraph);
+            }
+            else
+            {
+                Debug.LogError("HexBot: Topology container not found in UXML!");
+            }
 
             SetupLists();
         }
@@ -70,6 +85,11 @@ namespace HexBot.Editor
                 return;
             }
 
+            if (networkGraph != null)
+{
+                networkGraph.Refresh(NetworkManager.Singleton);
+        }
+
             NetworkManager ngoManager = NetworkManager.Singleton;
 
             if (ngoManager == null)
@@ -87,10 +107,31 @@ namespace HexBot.Editor
                     ? ngoManager.ConnectedClientsIds.Count.ToString()
                     : "0";
 
-            float rtt = manager.Metrics.GetAverageRtt();
+            float totalRtt = 0f;
+            int clientCountWithRtt = 0;
 
-            averageRtt.text = rtt > 0
-                ? $"{rtt:F0} ms"
+            foreach (ulong clientId in ngoManager.ConnectedClientsIds)
+            {
+                // Don't include the host's local client
+                if (clientId == ngoManager.LocalClientId)
+                    continue;
+
+                LatencyStatistics statistics =
+                    manager.Metrics.GetStatistics(clientId);
+
+                if (statistics != null && statistics.SampleCount > 0)
+                {
+                    totalRtt += statistics.AverageRtt;
+                    clientCountWithRtt++;
+                }
+            }
+
+            float calculatedAverageRtt = clientCountWithRtt > 0
+                ? totalRtt / clientCountWithRtt
+                : 0f;
+
+            averageRtt.text = calculatedAverageRtt > 0
+                ? $"{calculatedAverageRtt:F1} ms"
                 : "-- ms";
 
             UpdateEvents(manager);
@@ -117,16 +158,23 @@ namespace HexBot.Editor
         {
             diagnosticMessages.Clear();
 
-            foreach (DiagnosticEntry diagnostic
-                     in manager.Diagnostics.ActiveDiagnostics)
-            {
-                diagnosticMessages.Add(
-                    $"[{diagnostic.Severity}] {diagnostic.Title} | " +
-                    $"Client {diagnostic.ClientId} | " +
-                    $"{diagnostic.Message}"
-                );
-            }
+            foreach (DiagnosticEntry diagnostic in manager.Diagnostics.DiagnosticHistory)
+                {
+                    string status = diagnostic.IsResolved
+                        ? "Resolved"
+                        : "Active";
 
+                    string message =
+                        $"{diagnostic.Timestamp:HH:mm:ss} | " +
+                        $"{diagnostic.Title} | " +
+                        $"Client {diagnostic.ClientId} | " +
+                        $"{diagnostic.Severity} | " +
+                        $"{status}\n" +
+                        $"{diagnostic.Message}\n" +
+                        $"Recommendation: {diagnostic.Recommendation}";
+
+                    diagnosticMessages.Add(message);
+                }
             diagnosticList.RefreshItems();
         }
 

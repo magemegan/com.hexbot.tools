@@ -1,29 +1,18 @@
-namespace HexBot.Diagnostics
+namespace HexBot
 {
-    public enum DiagnosticSeverity
+    public abstract class DiagnosticRule
     {
-        Info,
-        Warning,
-        Critical
-    }
+        public abstract string RuleId { get; }
+        public abstract string Title { get; }
+        public abstract string Severity { get; }
 
-    public class DiagnosticRule
-    {
-        public string RuleName { get; }
-        public string Description { get; }
-        public float Threshold { get; }
-        public DiagnosticSeverity Severity { get; }
+        public abstract bool Evaluate(
+            LatencyStatistics statistics);
 
-        public DiagnosticRule(
-            string name,
-            string description,
-            float threshold,
-            DiagnosticSeverity severity)
-        {
-            RuleName = name;
-            Description = description;
-            Threshold = threshold;
-            Severity = severity;
-        }
+        public abstract string GetMessage(
+            LatencyStatistics statistics);
+
+        public abstract string GetRecommendation(
+            LatencyStatistics statistics);
     }
 }

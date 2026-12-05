@@ -1,13 +1,11 @@
 using UnityEngine;
-using HexBot.Core;
 using HexBot.Integration;
-using HexBot.Metrics;
-using HexBot.Diagnostics;
+using HexBot.Core;
 
 namespace HexBot
 {
-    [RequireComponent(typeof(NGOConnectionMonitor))]
     [RequireComponent(typeof(LatencyTracker))]
+    [RequireComponent(typeof(NGOConnectionMonitor))]
     public class HexBotManager : MonoBehaviour
     {
         public static HexBotManager Instance { get; private set; }
@@ -16,8 +14,8 @@ namespace HexBot
         public NetworkMetrics Metrics { get; private set; }
         public DiagnosticEngine Diagnostics { get; private set; }
 
-        private NGOConnectionMonitor connectionMonitor;
         private LatencyTracker latencyTracker;
+        private NGOConnectionMonitor connectionMonitor;
 
         private void Awake()
         {
@@ -32,36 +30,32 @@ namespace HexBot
             EventRecorder = new NetworkEventRecorder();
             Metrics = new NetworkMetrics();
             Diagnostics = new DiagnosticEngine();
-            connectionMonitor = GetComponent<NGOConnectionMonitor>();
 
             latencyTracker = GetComponent<LatencyTracker>();
-
+            connectionMonitor = GetComponent<NGOConnectionMonitor>();
 
             Diagnostics.OnDiagnosticDetected += HandleDiagnostic;
         }
 
         private void Start()
         {
-            latencyTracker.Initialize(this);
             connectionMonitor.Initialize(this);
+            latencyTracker.Initialize(this);
         }
 
         private void HandleDiagnostic(DiagnosticEntry entry)
         {
-            EventRecorder.RecordEvent(
-                NetworkEventType.HighLatency,
-                entry.ClientId,
-                entry.Message
+            Debug.LogWarning(
+                $"HexBot Diagnostic: {entry.Title} - {entry.Message}"
             );
+
+            // Keep your existing event-recording functionality here.
         }
 
         private void OnDestroy()
         {
             if (Diagnostics != null)
                 Diagnostics.OnDiagnosticDetected -= HandleDiagnostic;
-
-            if (connectionMonitor != null)
-                connectionMonitor.Shutdown();
 
             if (Instance == this)
                 Instance = null;

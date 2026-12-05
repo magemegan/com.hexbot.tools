@@ -60,3 +60,12 @@
     background-color: #292e38;
     margin-bottom: 12px;
 }
+
+.topology-container {
+    flex-grow: 1;
+    min-height: 180px;
+    padding: 10px;
+    margin-bottom: 15px;
+    background-color: rgb(30, 33, 42);
+    border-radius: 8px;
+}
